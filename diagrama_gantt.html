@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diagrama de Gantt - Proyecto Factoring</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc; /* slate-50 */
+        }
+        
+        .gantt-container {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .gantt-header-wrapper, .gantt-footer-wrapper {
+            display: grid;
+            grid-template-columns: 400px 1fr;
+            flex-shrink: 0;
+        }
+
+        .gantt-body-wrapper {
+            display: grid;
+            grid-template-columns: 400px 1fr;
+            max-height: 70vh;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .gantt-header-corner {
+            background-color: #f1f5f9; /* slate-100 */
+            border-right: 1px solid #e2e8f0; /* slate-200 */
+            border-bottom: 1px solid #e2e8f0; /* slate-200 */
+            padding: 0 1rem;
+            display: flex;
+            align-items: center;
+            font-weight: 600;
+            height: 65px; /* Fixed height for alignment */
+        }
+        
+        .gantt-footer-corner {
+             background-color: #f1f5f9;
+             border-right: 1px solid #e2e8f0;
+             border-top: 1px solid #e2e8f0;
+        }
+
+        .gantt-timeline-header {
+            overflow-x: hidden;
+            background-color: #f1f5f9; /* slate-100 */
+        }
+
+        .gantt-tasks-body {
+            background-color: #ffffff;
+            border-right: 1px solid #e2e8f0; /* slate-200 */
+        }
+
+        .gantt-grid-body {
+            overflow-x: auto;
+            position: relative;
+             /* Hide the original scrollbar */
+            scrollbar-width: none; /* Firefox */
+            -ms-overflow-style: none;  /* IE 10+ */
+        }
+        .gantt-grid-body::-webkit-scrollbar { 
+            display: none;  /* Safari and Chrome */
+        }
+
+        .gantt-task-row {
+            display: flex;
+            align-items: center;
+            height: 40px;
+            padding: 0 1rem;
+            border-bottom: 1px solid #e2e8f0; /* slate-200 */
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-size: 0.875rem;
+        }
+        
+        .gantt-header {
+            display: grid;
+        }
+
+        .gantt-month {
+            text-align: center;
+            font-weight: 600;
+            border-right: 1px solid #d1d5db; /* gray-300 */
+            border-bottom: 1px solid #e2e8f0; /* slate-200 */
+            padding: 0.25rem 0;
+        }
+        .gantt-day {
+            text-align: center;
+            font-size: 0.75rem;
+            border-right: 1px solid #e2e8f0; /* slate-200 */
+            padding: 0.25rem 0;
+            color: #475569; /* slate-600 */
+        }
+        .gantt-grid {
+            display: grid;
+            grid-auto-rows: 40px;
+            background-size: 100% 40px;
+            background-image: linear-gradient(to bottom, #f8fafc 39px, #e2e8f0 39px);
+            position: relative;
+        }
+        .weekend {
+            background-color: #f1f5f9; /* slate-100 */
+        }
+        .task-bar {
+            position: absolute;
+            height: 28px;
+            margin: 6px 0;
+            border-radius: 0.375rem;
+            cursor: pointer;
+            transition: opacity 0.2s;
+            display: flex;
+            align-items: center;
+            padding: 0 0.5rem;
+            font-size: 0.75rem;
+            color: white;
+            overflow: hidden;
+        }
+        .task-bar strong {
+            flex-shrink: 0;
+            margin-right: 0.5rem;
+        }
+        .task-bar span {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .task-bar:hover {
+            opacity: 0.8;
+        }
+        .tooltip {
+            visibility: hidden;
+            position: absolute;
+            background-color: #1e293b; /* slate-800 */
+            color: #fff;
+            text-align: left;
+            border-radius: 6px;
+            padding: 8px;
+            z-index: 10;
+            bottom: 125%;
+            left: 50%;
+            transform: translateX(-50%);
+            opacity: 0;
+            transition: opacity 0.3s;
+            white-space: normal;
+            width: 250px;
+            font-size: 0.8rem;
+        }
+        .task-bar:hover .tooltip {
+            visibility: visible;
+            opacity: 1;
+        }
+        #custom-scrollbar {
+            overflow-x: auto;
+            height: 20px;
+            background-color: #f1f5f9;
+            border-top: 1px solid #e2e8f0;
+        }
+        #custom-scrollbar-content {
+            height: 1px;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+    <div class="max-w-7xl mx-auto">
+        <header class="mb-6">
+            <h1 class="text-3xl font-bold text-slate-800">Diagrama de Gantt del Proyecto</h1>
+            <p class="text-slate-600 mt-1">Implementación del Factoring Electrónico y Sostenible en BBVA Perú</p>
+        </header>
+
+        <div class="bg-white p-4 rounded-lg shadow-sm mb-6 flex flex-wrap gap-4 items-center">
+             <div class="flex items-center">
+                <div class="w-4 h-4 rounded-full bg-blue-600 mr-2"></div>
+                <span class="text-sm text-slate-700">Tarea Regular</span>
+            </div>
+            <div class="flex items-center">
+                <div class="w-4 h-4 rounded-full bg-red-600 mr-2"></div>
+                <span class="text-sm text-slate-700">Ruta Crítica</span>
+            </div>
+        </div>
+
+        <div id="gantt-chart-container" class="gantt-container shadow-md bg-white rounded-lg border border-slate-200">
+            <!-- El contenido del Gantt se generará con JavaScript -->
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // Data from the project document
+            const tasksData = [
+                { id: 'A1', name: 'Acta de constitución', duration: 3, dependencies: [] },
+                { id: 'A2', name: 'Plan de gestión', duration: 5, dependencies: ['A1'] },
+                { id: 'A3', name: 'Reunión con stakeholders', duration: 2, dependencies: ['A2'] },
+                { id: 'A4', name: 'Levantamiento de requerimientos', duration: 10, dependencies: ['A3'] },
+                { id: 'A5', name: 'Validación de requerimientos', duration: 5, dependencies: ['A4'] },
+                { id: 'A6', name: 'Diseño de arquitectura', duration: 8, dependencies: ['A5'] },
+                { id: 'A7', name: 'Diseño UI/UX', duration: 10, dependencies: ['A5'] },
+                { id: 'A8', name: 'Definición de integraciones', duration: 7, dependencies: ['A5'] },
+                { id: 'A9', name: 'Configuración de entornos', duration: 5, dependencies: ['A6'] },
+                { id: 'A10', name: 'Desarrollo módulo afiliación online', duration: 15, dependencies: ['A9'] },
+                { id: 'A11', name: 'Desarrollo módulo gestión de facturas', duration: 20, dependencies: ['A9'] },
+                { id: 'A12', name: 'Desarrollo integración con Net Cash/Core', duration: 15, dependencies: ['A9', 'A8'] },
+                { id: 'A13', name: 'Desarrollo integración con ERP/APIs', duration: 15, dependencies: ['A9', 'A8'] },
+                { id: 'A14', name: 'Módulo de factoring sostenible', duration: 10, dependencies: ['A10', 'A11'] },
+                { id: 'A15', name: 'Pruebas unitarias', duration: 10, dependencies: ['A14', 'A12', 'A13'] },
+                { id: 'A16', name: 'Pruebas de integración', duration: 8, dependencies: ['A15'] },
+                { id: 'A17', name: 'Pruebas de rendimiento y seguridad', duration: 7, dependencies: ['A16'] },
+                { id: 'A18', name: 'Pruebas de aceptación (UAT)', duration: 7, dependencies: ['A17'] },
+                { id: 'A19', name: 'Preparación entorno productivo', duration: 5, dependencies: ['A16'] },
+                { id: 'A20', name: 'Migración de datos inicial', duration: 3, dependencies: ['A19'] },
+                { id: 'A21', name: 'Configuración de accesos', duration: 3, dependencies: ['A19'] },
+                { id: 'A22', name: 'Despliegue en producción', duration: 5, dependencies: ['A18', 'A20', 'A21'] },
+                { id: 'A23', name: 'Manuales y guías de usuario', duration: 7, dependencies: ['A18'] },
+                { id: 'A24', name: 'Capacitación interna (ejecutivos BBVA)', duration: 5, dependencies: ['A23'] },
+                { id: 'A25', name: 'Capacitación clientes', duration: 5, dependencies: ['A23'] },
+                { id: 'A26', name: 'Soporte inicial', duration: 10, dependencies: ['A22', 'A24', 'A25'] },
+                { id: 'A27', name: 'Informe final y lecciones aprendidas', duration: 3, dependencies: ['A26'] },
+                { id: 'A28', name: 'Cierre administrativo', duration: 2, dependencies: ['A27'] },
+            ];
+
+            const criticalPathIds = new Set(['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A9', 'A11', 'A14', 'A15', 'A16', 'A17', 'A18', 'A23', 'A24', 'A25', 'A26', 'A27', 'A28']);
+            
+            function calculateSchedule(tasks) {
+                const scheduledTasks = new Map();
+                let unscheduledTasks = [...tasks];
+                let guard = 0;
+                while (unscheduledTasks.length > 0 && guard < tasks.length * 2) {
+                    unscheduledTasks.filter(task => task.dependencies.every(depId => scheduledTasks.has(depId)))
+                        .forEach(task => {
+                            const maxEndDate = Math.max(0, ...task.dependencies.map(depId => scheduledTasks.get(depId).endDay));
+                            const startDay = maxEndDate + 1;
+                            const endDay = startDay + task.duration - 1;
+                            scheduledTasks.set(task.id, { ...task, startDay, endDay });
+                        });
+                    unscheduledTasks = unscheduledTasks.filter(task => !scheduledTasks.has(task.id));
+                    guard++;
+                }
+                return Array.from(scheduledTasks.values()).sort((a, b) => a.startDay - b.startDay);
+            }
+
+            const scheduledTasks = calculateSchedule(tasksData);
+            const projectStartDate = new Date('2025-09-22T12:00:00Z');
+            const totalProjectDays = Math.max(...scheduledTasks.map(t => t.endDay));
+            let tempDate = new Date(projectStartDate);
+            let dayCount = 0;
+            let actualDays = 0;
+            while(dayCount < totalProjectDays) {
+                tempDate.setDate(tempDate.getDate() + 1);
+                actualDays++;
+                if (tempDate.getDay() !== 0 && tempDate.getDay() !== 6) {
+                    dayCount++;
+                }
+            }
+            const projectEndDate = new Date(projectStartDate);
+            projectEndDate.setDate(projectEndDate.getDate() + actualDays);
+
+
+            function renderGantt() {
+                const container = document.getElementById('gantt-chart-container');
+                container.innerHTML = '';
+
+                // Create main wrappers
+                const headerWrapper = document.createElement('div');
+                headerWrapper.className = 'gantt-header-wrapper';
+                const bodyWrapper = document.createElement('div');
+                bodyWrapper.className = 'gantt-body-wrapper';
+                const footerWrapper = document.createElement('div');
+                footerWrapper.className = 'gantt-footer-wrapper';
+
+                // Header components
+                const headerCorner = document.createElement('div');
+                headerCorner.className = 'gantt-header-corner';
+                headerCorner.innerHTML = 'Tareas';
+                const timelineHeader = document.createElement('div');
+                timelineHeader.className = 'gantt-timeline-header';
+
+                // Body components
+                const tasksBody = document.createElement('div');
+                tasksBody.className = 'gantt-tasks-body';
+                const gridBody = document.createElement('div');
+                gridBody.className = 'gantt-grid-body';
+
+                // Footer components (for custom scrollbar)
+                const footerCorner = document.createElement('div');
+                footerCorner.className = 'gantt-footer-corner';
+                const customScrollbar = document.createElement('div');
+                customScrollbar.id = 'custom-scrollbar';
+                const customScrollbarContent = document.createElement('div');
+                customScrollbarContent.id = 'custom-scrollbar-content';
+                customScrollbar.appendChild(customScrollbarContent);
+
+                // Assemble components
+                headerWrapper.appendChild(headerCorner);
+                headerWrapper.appendChild(timelineHeader);
+                bodyWrapper.appendChild(tasksBody);
+                bodyWrapper.appendChild(gridBody);
+                footerWrapper.appendChild(footerCorner);
+                footerWrapper.appendChild(customScrollbar);
+                container.appendChild(headerWrapper);
+                container.appendChild(bodyWrapper);
+                container.appendChild(footerWrapper);
+
+                const days = [];
+                let currentDate = new Date(projectStartDate);
+                // Ensure we have enough days to cover the visual grid
+                while (currentDate <= projectEndDate) {
+                    days.push(new Date(currentDate));
+                    currentDate.setDate(currentDate.getDate() + 1);
+                }
+
+                const dayWidth = 40;
+                const totalWidth = days.length * dayWidth;
+
+                // --- Render Header ---
+                const dayHeader = document.createElement('div');
+                dayHeader.className = 'gantt-header';
+                dayHeader.style.width = `${totalWidth}px`;
+                dayHeader.style.gridTemplateColumns = `repeat(${days.length}, ${dayWidth}px)`;
+
+                const monthHeaderRow = document.createElement('div');
+                monthHeaderRow.style.display = 'grid';
+                monthHeaderRow.style.width = `${totalWidth}px`;
+                monthHeaderRow.style.gridTemplateColumns = dayHeader.style.gridTemplateColumns;
+
+                const months = {};
+                days.forEach((day, i) => {
+                    const month = day.toLocaleString('es-ES', { month: 'long', year: 'numeric' });
+                    if (!months[month]) months[month] = { start: i + 1, count: 0 };
+                    months[month].count++;
+
+                    const dayDiv = document.createElement('div');
+                    dayDiv.className = 'gantt-day';
+                    dayDiv.textContent = day.getDate();
+                    if (day.getDay() === 0 || day.getDay() === 6) dayDiv.classList.add('weekend');
+                    dayHeader.appendChild(dayDiv);
+                });
+
+                Object.values(months).forEach(data => {
+                    const monthDiv = document.createElement('div');
+                    monthDiv.className = 'gantt-month';
+                    monthDiv.textContent = Object.keys(months).find(key => months[key] === data).replace(/^\w/, c => c.toUpperCase());
+                    monthDiv.style.gridColumn = `${data.start} / span ${data.count}`;
+                    monthHeaderRow.appendChild(monthDiv);
+                });
+                
+                timelineHeader.appendChild(monthHeaderRow);
+                timelineHeader.appendChild(dayHeader);
+                
+                // --- Render Body ---
+                const grid = document.createElement('div');
+                grid.className = 'gantt-grid';
+                grid.style.width = `${totalWidth}px`;
+                grid.style.gridTemplateColumns = `repeat(${days.length}, ${dayWidth}px)`;
+                grid.style.height = `${scheduledTasks.length * 40}px`;
+                
+                customScrollbarContent.style.width = `${totalWidth}px`;
+
+
+                // Render weekend shades
+                days.forEach((day, index) => {
+                    if (day.getDay() === 0 || day.getDay() === 6) {
+                        const weekendShade = document.createElement('div');
+                        weekendShade.className = 'weekend';
+                        weekendShade.style.gridRow = `1 / span ${scheduledTasks.length}`;
+                        weekendShade.style.gridColumn = `${index + 1} / span 1`;
+                        grid.appendChild(weekendShade);
+                    }
+                });
+
+                scheduledTasks.forEach((task, index) => {
+                    // Task list on the left
+                    const taskRow = document.createElement('div');
+                    taskRow.className = 'gantt-task-row';
+                    taskRow.innerHTML = `<strong class="mr-2 text-slate-500">${task.id}</strong> ${task.name}`;
+                    taskRow.title = task.name;
+                    tasksBody.appendChild(taskRow);
+
+                    // Task bars on the grid
+                    const startDate = addWorkDays(projectStartDate, task.startDay - 1);
+                    const endDate = addWorkDays(projectStartDate, task.endDay - 1, true);
+                    
+                    const startDayIndex = days.findIndex(d => d.toDateString() === startDate.toDateString());
+                    
+                    if (startDayIndex === -1) return;
+
+                    const bar = document.createElement('div');
+                    bar.className = 'task-bar';
+                    bar.style.top = `${index * 40}px`;
+                    bar.style.left = `${startDayIndex * dayWidth}px`;
+                    bar.style.width = `${getWorkdayDiff(startDate, endDate) * dayWidth}px`;
+                    bar.innerHTML = `<strong>${task.id}</strong><span>${task.name}</span>`;
+                    bar.style.backgroundColor = criticalPathIds.has(task.id) ? '#dc2626' : '#2563eb';
+
+                    const tooltip = document.createElement('div');
+                    tooltip.className = 'tooltip';
+                    tooltip.innerHTML = `
+                        <div class="font-bold mb-1">${task.id}: ${task.name}</div>
+                        <div><strong>Inicio:</strong> ${formatDate(startDate)}</div>
+                        <div><strong>Fin:</strong> ${formatDate(endDate)}</div>
+                        <div><strong>Duración:</strong> ${task.duration} días hábiles</div>`;
+                    bar.appendChild(tooltip);
+                    grid.appendChild(bar);
+                });
+
+                gridBody.appendChild(grid);
+
+                // --- Sync Scrolling ---
+                customScrollbar.addEventListener('scroll', () => {
+                    gridBody.scrollLeft = customScrollbar.scrollLeft;
+                    timelineHeader.scrollLeft = customScrollbar.scrollLeft;
+                });
+
+                gridBody.addEventListener('scroll', () => {
+                    customScrollbar.scrollLeft = gridBody.scrollLeft;
+                    timelineHeader.scrollLeft = gridBody.scrollLeft;
+                });
+            }
+
+            function addWorkDays(startDate, days, isEndDate = false) {
+                 let date = new Date(startDate);
+                 if (days === 0 && !isEndDate) {
+                    while (date.getDay() === 0 || date.getDay() === 6) {
+                        date.setDate(date.getDate() + 1);
+                    }
+                    return date;
+                 }
+                let addedDays = 0;
+                while (addedDays < days) {
+                    date.setDate(date.getDate() + 1);
+                    if (date.getDay() !== 0 && date.getDay() !== 6) {
+                        addedDays++;
+                    }
+                }
+                return date;
+            }
+            
+            function getWorkdayDiff(startDate, endDate) {
+                let count = 0;
+                let curDate = new Date(startDate);
+                while (curDate <= endDate) {
+                    if (curDate.getDay() !== 0 && curDate.getDay() !== 6) {
+                        count++;
+                    }
+                    curDate.setDate(curDate.getDate() + 1);
+                }
+                return count;
+            }
+
+
+            function formatDate(date) {
+                return date.toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' });
+            }
+
+            renderGantt();
+        });
+    </script>
+</body>
+</html>
+
